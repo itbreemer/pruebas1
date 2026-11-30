@@ -4380,8 +4380,9 @@ function ramGBDeEquipo(e) {
 
 function construirContratosLenovo(equiposValidados) {
   const porContrato = {};
-  equiposValidados
-    .filter((e) => (e.fabricante || "").trim().toUpperCase() === "LENOVO" && nonEmpty(e.contratos))
+  const equiposLenovoContrato = equiposValidados.filter((e) => (e.fabricante || "").trim().toUpperCase() === "LENOVO" && nonEmpty(e.contratos));
+  equiposLenovoContratoParaRam = equiposLenovoContrato;
+  equiposLenovoContrato
     .forEach((e) => {
       const numero = soloNumeroContrato(e.contratos) || "Sin número";
       const fecha = extraerFechaVenceContrato(e.contratos);
@@ -4420,6 +4421,11 @@ function valoresRamDeContratos(filas, campo) {
 }
 
 let contratosLenovoFilas = [];
+// Guarda el set de equipos Lenovo-con-contrato usado para construir
+// contratosLenovoFilas -- el panel "RAM (Desktop / Laptop)" lo usa para
+// poder abrir, al hacer clic en una cantidad, el detalle de QUÉ equipos
+// la componen (filtrando por contrato + tipo + GB de RAM).
+let equiposLenovoContratoParaRam = [];
 
 function fechaVenceEnAnio(fecha, anio) {
   const m = /\/(\d{4})\s*$/.exec(String(fecha || "").trim());
@@ -4582,8 +4588,8 @@ function renderListaContratosRam(idLista, filas, hex) {
       const totalAnio = filas.filter((x) => (anioDeFecha(x.fecha) || "Sin año") === anio).reduce((s, x) => s + x.total, 0);
       html += `<div class="fila-dona-anio">Vence en ${esc(anio)} — ${totalAnio} equipo(s)</div>`;
     }
-    const rl = ramLaptop.map((v, i) => `<span class="valor ${celdaRamLaptop(i)}">${f.ramLaptop[v] || 0}</span>`).join("");
-    const rd = ramDesktop.map((v, i) => `<span class="valor ${celdaRamDesktop(i)}">${f.ramDesktop[v] || 0}</span>`).join("");
+    const rl = ramLaptop.map((v, i) => `<span class="valor ram-valor-clic ${celdaRamLaptop(i)}" data-ram-contrato="${esc(f.numero)}" data-ram-tipo="laptop" data-ram-gb="${v}">${f.ramLaptop[v] || 0}</span>`).join("");
+    const rd = ramDesktop.map((v, i) => `<span class="valor ram-valor-clic ${celdaRamDesktop(i)}" data-ram-contrato="${esc(f.numero)}" data-ram-tipo="desktop" data-ram-gb="${v}">${f.ramDesktop[v] || 0}</span>`).join("");
     html += `
       <div class="tablero-fila fila-dona clickable" style="display:grid; grid-template-columns:${gridTemplate}" data-idx="${i}" data-campo-contrato-lenovo="contratoLenovo" data-valor="${esc(f.numero)}">
         <span class="punto-dona" style="background:${paleta[i]}"></span>
@@ -4600,8 +4606,8 @@ function renderListaContratosRam(idLista, filas, hex) {
   const totalDesktop = filas.reduce((s, f) => s + f.desktop, 0);
   const totalLaptop = filas.reduce((s, f) => s + f.laptop, 0);
   const totalEquipos = filas.reduce((s, f) => s + f.total, 0);
-  const trl = ramLaptop.map((v, i) => `<span class="valor ${celdaRamLaptop(i)}">${filas.reduce((s, f) => s + (f.ramLaptop[v] || 0), 0)}</span>`).join("");
-  const trd = ramDesktop.map((v, i) => `<span class="valor ${celdaRamDesktop(i)}">${filas.reduce((s, f) => s + (f.ramDesktop[v] || 0), 0)}</span>`).join("");
+  const trl = ramLaptop.map((v, i) => `<span class="valor ram-valor-clic ${celdaRamLaptop(i)}" data-ram-contrato="" data-ram-tipo="laptop" data-ram-gb="${v}">${filas.reduce((s, f) => s + (f.ramLaptop[v] || 0), 0)}</span>`).join("");
+  const trd = ramDesktop.map((v, i) => `<span class="valor ram-valor-clic ${celdaRamDesktop(i)}" data-ram-contrato="" data-ram-tipo="desktop" data-ram-gb="${v}">${filas.reduce((s, f) => s + (f.ramDesktop[v] || 0), 0)}</span>`).join("");
   html += `
     <div class="tablero-fila fila-dona fila-dona-total-contrato" style="display:grid; grid-template-columns:${gridTemplate}">
       <span></span><span class="nombre-dona">Total general</span><span></span>
@@ -4680,6 +4686,65 @@ function irAContratosPorNumero(numero) {
   $("buscador_contratos").value = numero;
   vistaContratos.render();
 }
+
+// El usuario pidió poder ver, al hacer clic en una cantidad del panel "RAM
+// (Desktop / Laptop)", exactamente QUÉ equipos la componen (ej. clic en el
+// "12" de la columna 16GB de un contrato -> lista de esos 12 equipos). Filtra
+// sobre el mismo set que construyó el panel (equiposLenovoContratoParaRam),
+// por contrato (vacío = todos los contratos del panel, para la fila "Total
+// general") + tipo (laptop/desktop, mismo criterio de familia de forma que
+// construirContratosLenovo) + GB de RAM exacto (ramGBDeEquipo).
+function abrirModalEquiposPorRam(numeroContrato, tipo, gb) {
+  const gbNum = parseInt(gb, 10);
+  const equipos = equiposLenovoContratoParaRam.filter((e) => {
+    if (numeroContrato && soloNumeroContrato(e.contratos) !== numeroContrato) return false;
+    const tipoEq = ALIAS_TIPO_EQUIPO[e.tipoEquipo] || e.tipoEquipo || "";
+    const esDesktopFamilia = ["Desktop", "Mini PC", "Mini Tower", "Low Profile Desktop"].includes(tipoEq);
+    const esDelTipoPedido = tipo === "desktop" ? esDesktopFamilia : tipoEq === "Notebook";
+    if (!esDelTipoPedido) return false;
+    return ramGBDeEquipo(e) === gbNum;
+  });
+
+  const tipoTexto = tipo === "desktop" ? "Desktop" : "Laptop";
+  const contratoTexto = numeroContrato ? `contrato ${numeroContrato}` : "todos los contratos de este panel";
+  $("modalEquiposRamTitulo").textContent = `${tipoTexto} con ${gbNum}GB de RAM — ${contratoTexto} (${equipos.length})`;
+  $("tbodyEquiposRam").innerHTML = equipos.length
+    ? equipos
+        .map(
+          (e) => `
+        <tr class="clickable" data-ir-equipo="${esc(e.nombreRed)}">
+          <td>${esc(e.nombreRed)}</td>
+          <td>${esc(e.nombreEmpleado) || "N/A"}</td>
+          <td>${esc(e.modelo) || "N/A"}</td>
+          <td>${esc(e.numeroSerial) || "N/A"}</td>
+          <td>${esc(e.contratos) || "N/A"}</td>
+        </tr>
+      `
+        )
+        .join("")
+    : `<tr><td colspan="5" class="empty-state">No se encontraron equipos.</td></tr>`;
+  $("tbodyEquiposRam").querySelectorAll("tr[data-ir-equipo]").forEach((tr) => {
+    tr.addEventListener("click", () => irAEquipoPorNombreRed(tr.dataset.irEquipo));
+  });
+  $("modalEquiposRamOverlay").style.display = "flex";
+}
+
+function cerrarModalEquiposRam() {
+  $("modalEquiposRamOverlay").style.display = "none";
+}
+
+function irAEquipoPorNombreRed(nombreRed) {
+  cerrarModalEquiposRam();
+  irAListaEquiposFiltrada("nombreRed", nombreRed);
+}
+
+document.addEventListener("click", (ev) => {
+  const celda = ev.target.closest(".ram-valor-clic");
+  if (celda) {
+    ev.stopImmediatePropagation();
+    abrirModalEquiposPorRam(celda.dataset.ramContrato, celda.dataset.ramTipo, celda.dataset.ramGb);
+  }
+});
 
 document.addEventListener("click", (ev) => {
   const fila = ev.target.closest(".tablero-fila[data-campo-contrato-lenovo]");
@@ -6237,6 +6302,8 @@ $("formContadorImpresora").addEventListener("submit", onSubmitContadorImpresora)
 $("btnMigrarStockToner").addEventListener("click", migrarStockTonerDesdeImpresoras);
 $("btnCerrarImpresorasPorToner").addEventListener("click", cerrarModalImpresorasPorToner);
 $("btnCerrarImpresorasPorToner2").addEventListener("click", cerrarModalImpresorasPorToner);
+$("btnCerrarEquiposRam").addEventListener("click", cerrarModalEquiposRam);
+$("btnCerrarEquiposRam2").addEventListener("click", cerrarModalEquiposRam);
 
 agregarLineaSalidaToner("tbodyFormSalidaToner");
 $("btnAgregarLineaSalidaToner").addEventListener("click", () => agregarLineaSalidaToner("tbodyFormSalidaToner"));

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Inventario de Equipos de Cómputo - TI</title>
-<link rel="stylesheet" href="style.css?v=20261120j">
+<link rel="stylesheet" href="style.css?v=20261120m">
 </head>
 <body>
 
@@ -1129,6 +1129,39 @@
   </div>
 </div>
 
+<!-- Modal Equipos por valor de RAM (desde el panel "RAM (Desktop / Laptop)" del Tablero) -->
+<div id="modalEquiposRamOverlay" class="modal-overlay no-print">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalEquiposRamTitulo">Equipos</h2>
+      <div class="modal-header-actions">
+        <button id="btnCerrarEquiposRam" class="btn-close">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <section class="tabla-wrap">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Nombre en Red</th>
+              <th>Usuario</th>
+              <th>Modelo</th>
+              <th>Serial</th>
+              <th>Contrato</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyEquiposRam"></tbody>
+        </table>
+      </section>
+      <div class="modal-actions">
+        <div class="modal-actions-right">
+          <button type="button" id="btnCerrarEquiposRam2" class="btn btn-secondary">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Impresoras que usan un Tóner (desde el Resumen por Tóner) -->
 <div id="modalImpresorasPorTonerOverlay" class="modal-overlay no-print">
   <div class="modal">
@@ -1744,7 +1777,7 @@
 <script src="impresoras.js"></script>
 <script src="codigos-impresion.js"></script>
 <script src="firmas.js"></script>
-<script src="app.js?v=20261120l"></script>
+<script src="app.js?v=20261120m"></script>
 <script type="module" src="auth.js"></script>
 <script type="module" src="firestore-sync.js?v=20260820c"></script>
 <script type="module" src="impresoras-sync.js?v=20260820c"></script>
