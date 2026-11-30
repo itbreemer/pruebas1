@@ -4715,6 +4715,7 @@ function abrirModalEquiposPorRam(numeroContrato, tipo, gb) {
         <tr class="clickable" data-ir-equipo="${esc(e.nombreRed)}">
           <td>${esc(e.nombreRed)}</td>
           <td>${esc(e.nombreEmpleado) || "N/A"}</td>
+          <td>${esc(e.empresa) || "N/A"}</td>
           <td>${esc(e.modelo) || "N/A"}</td>
           <td>${esc(e.numeroSerial) || "N/A"}</td>
           <td>${esc(e.contratos) || "N/A"}</td>
@@ -4722,7 +4723,7 @@ function abrirModalEquiposPorRam(numeroContrato, tipo, gb) {
       `
         )
         .join("")
-    : `<tr><td colspan="5" class="empty-state">No se encontraron equipos.</td></tr>`;
+    : `<tr><td colspan="6" class="empty-state">No se encontraron equipos.</td></tr>`;
   $("tbodyEquiposRam").querySelectorAll("tr[data-ir-equipo]").forEach((tr) => {
     tr.addEventListener("click", () => irAEquipoPorNombreRed(tr.dataset.irEquipo));
   });
